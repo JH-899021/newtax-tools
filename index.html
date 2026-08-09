@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종부세 계산기 — 2026년 세제개편안(정부안) 기준</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E7EBE6;--slip:#FAFBF8;--ink:#14181A;--ink-soft:#5A625C;
+  --rule:#B7C0B8;--rule-hard:#8C978E;--seal:#B3352B;--keep:#1F5C4B;--field:#FFFFFF;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:'IBM Plex Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  font-weight:300;line-height:1.65;-webkit-font-smoothing:antialiased;padding:0 20px 80px;
+}
+.wrap{max-width:1120px;margin:0 auto}
+header{padding:44px 0 22px;border-bottom:2px solid var(--ink);display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px}
+h1{font-family:'Gowun Batang',serif;font-weight:700;font-size:clamp(30px,5.2vw,46px);line-height:1.15;margin:0;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--seal)}
+.stamp{flex:0 0 auto;border:1.5px solid var(--seal);color:var(--seal);border-radius:50%;width:104px;height:104px;display:grid;place-content:center;text-align:center;font-family:'Gowun Batang',serif;font-size:13px;line-height:1.35;letter-spacing:.04em;transform:rotate(-7deg);opacity:.9}
+.stamp b{display:block;font-size:19px;letter-spacing:.02em}
+.lede{margin:18px 0 0;font-size:14.5px;color:var(--ink-soft);max-width:60ch}
+
+.grid{display:grid;grid-template-columns:352px 1fr;gap:0}
+.panel{padding:30px 30px 34px 0;border-right:1px solid var(--rule)}
+.results{padding:30px 0 0 30px}
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .panel{border-right:0;border-bottom:1px solid var(--rule);padding:26px 0 30px}
+  .results{padding:28px 0 0}
+}
+.sec-label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.2em;color:var(--ink-soft);text-transform:uppercase;padding-bottom:7px;border-bottom:1px solid var(--rule-hard);margin-bottom:20px}
+.sec-label span{float:right;letter-spacing:0;text-transform:none}
+.f{margin-bottom:17px}
+.f label{display:block;font-size:12.5px;font-weight:500;margin-bottom:6px;letter-spacing:-.01em}
+.f .hint{font-size:11px;color:var(--ink-soft);font-weight:300;margin-left:5px}
+input[type=number],select{width:100%;background:var(--field);border:1px solid var(--rule-hard);border-radius:0;padding:9px 11px;font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=number]:focus,select:focus{outline:2px solid var(--seal);outline-offset:-1px}
+select{font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:300}
+.unit{position:relative}
+.unit::after{content:'억';position:absolute;right:11px;top:9px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink-soft);pointer-events:none}
+.unit.pct::after{content:'%'}
+.unit input{padding-right:32px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.seg{display:flex;border:1px solid var(--rule-hard)}
+.seg button{flex:1;background:var(--field);border:0;border-right:1px solid var(--rule-hard);padding:9px 4px;font-family:inherit;font-size:12.5px;font-weight:300;color:var(--ink-soft);cursor:pointer;transition:background .12s,color .12s}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:500}
+.seg button:focus-visible{outline:2px solid var(--seal);outline-offset:-3px}
+.note{font-size:11.5px;color:var(--ink-soft);margin:-8px 0 16px;line-height:1.55}
+fieldset{border:0;padding:0;margin:0}
+fieldset[disabled]{opacity:.38}
+
+.slips{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:660px){.slips{grid-template-columns:1fr}}
+.slip{background:var(--slip);border:1px solid var(--rule-hard);padding:16px 16px 18px;position:relative}
+.slip.now{border-style:dashed;background:transparent}
+.slip .yr{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:baseline}
+.slip .yr span{font-size:10px;letter-spacing:.02em}
+.slip .amt{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(22px,3.4vw,29px);letter-spacing:-.03em;margin:9px 0 2px;font-variant-numeric:tabular-nums}
+.slip .amt small{font-size:14px;font-weight:400;margin-left:2px}
+.slip .delta{font-family:'IBM Plex Mono',monospace;font-size:12px;font-variant-numeric:tabular-nums}
+.up{color:var(--seal)}.down{color:var(--keep)}.flat{color:var(--ink-soft)}
+.bar{height:3px;background:var(--rule);margin-top:13px}
+.bar i{display:block;height:100%;background:var(--seal);transition:width .35s ease}
+.slip.now .bar i{background:var(--ink-soft)}
+.capflag{position:absolute;top:-1px;right:-1px;background:var(--seal);color:#fff;font-size:9.5px;letter-spacing:.08em;padding:2px 6px;font-family:'IBM Plex Mono',monospace}
+
+.callout{margin-top:22px;border:1px solid var(--rule-hard);background:var(--slip);padding:15px 17px;font-size:12.5px;line-height:1.7}
+.callout .ct{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:9px}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-bottom:10px}
+.cmp>div{border:1px solid var(--rule);padding:9px 11px;background:var(--field)}
+.cmp>div.win{border-color:var(--seal);border-width:1.5px}
+.cmp .lab{font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:baseline}
+.cmp .lab b{color:var(--seal);font-size:9.5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.08em;font-weight:500}
+.cmp .val{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.cmp .vs{font-family:'Gowun Batang',serif;color:var(--ink-soft);font-size:13px}
+.callout p{margin:0;color:var(--ink-soft)}
+.callout p b{color:var(--ink);font-weight:500}
+@media(max-width:520px){.cmp{grid-template-columns:1fr}.cmp .vs{display:none}}
+
+table{width:100%;border-collapse:collapse;margin-top:28px;font-size:13px}
+caption{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.2em;color:var(--ink-soft);text-transform:uppercase;padding-bottom:7px;border-bottom:1px solid var(--rule-hard)}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left;font-weight:400;color:var(--ink-soft);white-space:nowrap}
+thead th{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;letter-spacing:.06em;color:var(--ink);border-bottom:1px solid var(--rule-hard)}
+td{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+tr.total td,tr.total th:first-child{border-bottom:2px solid var(--ink);font-weight:600;color:var(--ink);padding-top:11px;padding-bottom:11px}
+tr.total td{font-size:15px}
+tr.sub th:first-child{padding-left:14px}
+.neg{color:var(--keep)}
+
+footer{margin-top:46px;padding-top:22px;border-top:1px solid var(--rule-hard);font-size:12px;color:var(--ink-soft);line-height:1.75}
+footer h4{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;margin:0 0 10px;color:var(--ink);font-weight:500}
+footer h4:not(:first-of-type){margin-top:26px}
+footer ul{margin:0;padding-left:17px}
+footer li{margin-bottom:6px}
+footer b{color:var(--ink);font-weight:500}
+.warn{border-left:2px solid var(--seal);padding:2px 0 2px 13px;color:var(--ink);list-style:none;margin-left:-17px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="eyebrow">2026 세제개편안 · 정부안 2026.08.03</div>
+    <h1>주택분 종합부동산세<br><em>2027 · 2028</em> 단계 시뮬레이터</h1>
+  </div>
+  <div class="stamp"><b>정부안</b>국회 심의<br>전(前)</div>
+</header>
+<p class="lede">기본공제·공정시장가액비율·세율·세액공제가 2027년과 2028년에 나눠 바뀝니다. 같은 집이라도 <b>거주하느냐</b>, <b>누구 명의냐</b>에 따라 갈리는 구조라 세 개 연도를 나란히 두고 봐야 체감이 잡힙니다.</p>
+
+<div class="grid">
+
+  <div class="panel">
+    <div class="sec-label">보유 현황</div>
+
+    <div class="f">
+      <label for="pub">공시가격 합계 <span class="hint">특례주택 포함 전체</span></label>
+      <div class="unit"><input type="number" id="pub" value="20" step="0.5" min="0"></div>
+    </div>
+
+    <div class="f">
+      <label>주택 수 <span class="hint">특례주택 제외</span></label>
+      <div class="seg" id="segCount">
+        <button data-v="1" aria-pressed="true">1주택</button>
+        <button data-v="2" aria-pressed="false">2주택</button>
+        <button data-v="3" aria-pressed="false">3주택 이상</button>
+      </div>
+    </div>
+
+    <div class="f">
+      <label>본인 거주 여부 <span class="hint">과세기준일 6월 1일</span></label>
+      <div class="seg" id="segLive">
+        <button data-v="1" aria-pressed="true">거주</button>
+        <button data-v="0" aria-pressed="false">비거주</button>
+      </div>
+    </div>
+
+    <div class="f" id="fResid">
+      <label for="residPub">거주 중인 주택의 공시가격 <span class="hint">다주택 공제 산식용</span></label>
+      <div class="unit"><input type="number" id="residPub" value="10" step="0.5" min="0"></div>
+    </div>
+
+    <div class="f" id="fAdj">
+      <label>조정대상지역 주택 보유 <span class="hint">2028년 공정비율 80%</span></label>
+      <div class="seg" id="segAdj">
+        <button data-v="1" aria-pressed="false">해당</button>
+        <button data-v="0" aria-pressed="true">비해당</button>
+      </div>
+    </div>
+
+    <div class="sec-label" style="margin-top:30px">명의 · 특례</div>
+
+    <div class="f">
+      <label>소유 형태</label>
+      <div class="seg" id="segOwn">
+        <button data-v="0" aria-pressed="true">단독명의</button>
+        <button data-v="1" aria-pressed="false">부부 공동명의</button>
+      </div>
+    </div>
+
+    <div class="f" id="fShare">
+      <label for="share">본인 지분 <span class="hint">나머지는 배우자</span></label>
+      <div class="unit pct"><input type="number" id="share" value="50" step="5" min="1" max="99"></div>
+    </div>
+    <div class="note" id="ownNote"></div>
+
+    <div class="f">
+      <label for="special">특례주택 보유 <span class="hint">주택 수 산정에서 제외</span></label>
+      <select id="special">
+        <option value="none">없음</option>
+        <option value="temp">일시적 2주택 (신규주택)</option>
+        <option value="inherit">상속주택</option>
+        <option value="rural">지방 저가주택 · 세컨드홈</option>
+      </select>
+    </div>
+    <div class="note" id="spNote"></div>
+
+    <div class="sec-label" style="margin-top:30px">1세대 1주택 세액공제</div>
+    <fieldset id="fsCredit">
+      <div class="row2">
+        <div class="f">
+          <label for="age">연령 <span class="hint">세</span></label>
+          <input type="number" id="age" value="55" min="0" max="120">
+        </div>
+        <div class="f">
+          <label for="hold">보유기간 <span class="hint">년</span></label>
+          <input type="number" id="hold" value="8" min="0" max="60">
+        </div>
+      </div>
+      <div class="f">
+        <label for="liveY">거주기간 <span class="hint">년 · 2027년부터 반영</span></label>
+        <input type="number" id="liveY" value="8" min="0" max="60">
+      </div>
+    </fieldset>
+    <div class="note" id="creditNote"></div>
+  </div>
+
+  <div class="results">
+    <div class="sec-label">연도별 납부세액 <span>종부세 + 농특세 · 세대 합산</span></div>
+    <div class="slips">
+      <div class="slip now">
+        <div class="yr">2026<span>현행</span></div>
+        <div class="amt" id="a26">—</div>
+        <div class="delta flat">기준연도</div>
+        <div class="bar"><i id="b26" style="width:0"></i></div>
+      </div>
+      <div class="slip">
+        <div class="yr">2027<span>중간 단계</span></div>
+        <div class="amt" id="a27">—</div>
+        <div class="delta" id="d27">—</div>
+        <div class="bar"><i id="b27" style="width:0"></i></div>
+        <div class="capflag" id="c27" hidden>상한 적용</div>
+      </div>
+      <div class="slip">
+        <div class="yr">2028<span>일원화</span></div>
+        <div class="amt" id="a28">—</div>
+        <div class="delta" id="d28">—</div>
+        <div class="bar"><i id="b28" style="width:0"></i></div>
+        <div class="capflag" id="c28" hidden>상한 적용</div>
+      </div>
+    </div>
+
+    <div class="callout" id="jointBox" hidden>
+      <div class="ct">부부 공동명의 — 2028년 기준 유불리</div>
+      <div class="cmp">
+        <div id="cpA"><div class="lab"><span>각자 지분대로 개별 납부</span><b id="winA" hidden>유리</b></div><div class="val" id="vA">—</div></div>
+        <div class="vs">대(對)</div>
+        <div id="cpB"><div class="lab"><span>1세대 1주택 특례 신청</span><b id="winB" hidden>유리</b></div><div class="val" id="vB">—</div></div>
+      </div>
+      <p id="jointMsg"></p>
+    </div>
+
+    <table>
+      <caption>산출 내역 (만원)</caption>
+      <thead><tr><th>구분</th><th>2026</th><th>2027</th><th>2028</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  <h4>계산 규칙 — 본체</h4>
+  <ul>
+    <li><b>기본공제</b> — 현행은 1세대 1주택 12억, 그 외 인별 9억. 2027년부터 실거주 1주택 14억 / 비거주 1주택 9억, 1세대 1주택자가 아닌 개인은 <b>4억 + 5억 × (거주주택 공시가격 ÷ 전체 공시가격 합계)</b>. 공시가 10억 두 채 중 한 채 거주면 6.5억, 둘 다 비거주면 4억입니다.</li>
+    <li><b>공정시장가액비율</b> — 60% → 2027년 70% → 2028년 1주택·지방 1·2주택 70%, 3주택 이상 또는 조정대상지역 다주택 80%.</li>
+    <li><b>세율</b> — 과표 6억 이하는 그대로(0.5·0.7%). 6~12억 1.0→1.3%. 12억 초과부터 1·2주택 세율이 2027년 중간단계(1.5/2.0/2.7/3.5%)를 거쳐 2028년 3주택 수준(2.0/3.0/4.0/5.0%)으로 일원화되고, 2028년부터는 주택 수를 보지 않습니다.</li>
+    <li><b>1세대 1주택 세액공제</b> — 연령공제 유지, 보유공제는 거주공제로 전환. 2027년은 보유공제의 1/2과 거주공제 중 유리한 쪽, 2028년부터 거주공제. 합산 상한 80%, 공제금액 한도 2027년 800만원 · 2028년 이후 600만원.</li>
+    <li><b>세부담 상한</b> 150% → 200%(2027년 성립분부터), <b>농어촌특별세</b> 종부세액의 20%.</li>
+  </ul>
+
+  <h4>계산 규칙 — 부부 공동명의</h4>
+  <ul>
+    <li>공동명의 1주택은 <b>개별 납부</b>와 <b>1세대 1주택자 특례 신청</b> 중 유리한 쪽을 고를 수 있습니다. 계산기는 매년 두 경우를 모두 계산해 낮은 쪽을 표시합니다.</li>
+    <li>개편안에서 갈리는 지점: 개별 납부 시 인별 공제가 거주하면 각 9억(합 18억), <b>거주하지 않으면 각 4억(합 8억)</b>으로 떨어집니다. 반면 특례를 신청하면 거주 14억 / 비거주 9억입니다. 즉 <b>비거주 공동명의는 현행과 유불리가 뒤집혀</b> 특례 신청 쪽이 유리해집니다.</li>
+    <li>개별 납부에는 고령자·장기거주 세액공제가 적용되지 않습니다. 거주 중이라면 공제 총액(18억)이 큰 개별 납부가 대체로 유리하지만, 고령·장기거주 요건이 강한 경우 특례가 역전할 수 있어 두 값을 함께 표시했습니다.</li>
+    <li>지분율은 과세표준 안분에만 사용했습니다. 특례 신청 시에는 지분이 큰 사람이 납세의무자가 되는 것으로 처리했습니다.</li>
+  </ul>
+
+  <h4>계산 규칙 — 일시적 2주택 · 상속 · 지방 저가주택</h4>
+  <ul>
+    <li>특례주택은 <b>주택 수 산정에서 빠지므로</b> 1세대 1주택자 계산방식(14억 또는 9억 공제 + 세액공제)이 유지됩니다. 다만 <b>공시가격은 합산</b>되므로 과세표준 자체는 올라갑니다 — 여기가 흔히 놓치는 지점입니다.</li>
+    <li>거주 여부는 원칙적으로 <b>특례주택이 아닌 기존 1주택을 기준</b>으로 판단합니다. 다만 개편안은 일시적 2주택에 한해 <b>신규주택에 거주하는 경우도 거주로 인정</b>합니다. 계산기의 '거주' 선택은 이 판정이 통과된 상태를 뜻합니다.</li>
+    <li>지방 저가주택(세컨드홈) 특례는 대상이 비수도권 전역(광역시 제외) 공시가격 4억원 이하로 넓어지고 취득기한이 2029년 말까지 연장됩니다. 다주택자도 요건을 갖추면 해당 주택을 종부세 주택 수 산정에서 제외받습니다.</li>
+    <li>특례 적용에는 처분기한·보유기간·가액 요건이 붙습니다. 이 계산기는 <b>요건 충족을 전제</b>로 계산하며 기한 경과 시의 추징은 반영하지 않습니다.</li>
+  </ul>
+
+  <h4>이 계산기가 근사인 지점</h4>
+  <ul>
+    <li class="warn">거주공제의 기간별 공제율(5년 20% / 10년 40% / 15년 50%)은 현행 보유공제 구간을 준용해 넣은 값입니다. 개편안 발표자료에 거주공제 구간이 명시되지 않아 <b>시행령에서 달라질 수 있습니다</b>.</li>
+    <li>재산세 중복분 공제는 종부세 과세표준 × 재산세 공정시장가액비율 60%에 재산세 표준세율을 적용하는 방식입니다. 실제 고지는 물건별 재산세 부과액 안분이라 소폭 차이가 납니다.</li>
+    <li>세부담 상한은 직전연도 재산세+종부세 합계 기준이 원칙이나 종부세 기준으로 단순화했습니다.</li>
+    <li>합산배제 임대주택, 사원용 주택, 법인 소유는 반영하지 않았습니다. 2027·2028년 공시가격은 현재 수준으로 고정해 세제 변화만 분리했습니다.</li>
+  </ul>
+
+  <p style="margin:20px 0 0"><b>2026년 8월 3일 정부 발표안</b> 기준입니다. 8월 20일까지 입법예고 후 9월 정기국회에 제출되며, 심의 과정에서 수치가 바뀔 수 있습니다. 실제 세액은 확정 법령과 고지서를 따릅니다.</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  const EOK=1e8, CUT=[3,6,12,25,50,94].map(v=>v*EOK);
+  const RATES={
+    '2026_low':[.005,.007,.010,.013,.015,.020,.027],
+    '2026_high':[.005,.007,.010,.020,.030,.040,.050],
+    '2027_low':[.005,.007,.013,.015,.020,.027,.035],
+    '2027_high':[.005,.007,.010,.020,.030,.040,.050],
+    '2028':[.005,.007,.013,.020,.030,.040,.050]
+  };
+  function prog(base,rates){
+    let tax=0,prev=0;
+    for(let i=0;i<rates.length;i++){
+      const lim=i<CUT.length?CUT[i]:Infinity;
+      if(base<=prev) break;
+      tax+=(Math.min(base,lim)-prev)*rates[i]; prev=lim;
+    }
+    return tax;
+  }
+  function propTax(b){
+    if(b<=6e7) return b*.001;
+    if(b<=1.5e8) return 6e4+(b-6e7)*.0015;
+    if(b<=3e8) return 1.95e5+(b-1.5e8)*.0025;
+    return 5.7e5+(b-3e8)*.004;
+  }
+  const band=(y,a,b,c)=> y>=15?c : y>=10?b : y>=5?a : 0;
+  const ageRate=a=> a>=70?.4 : a>=65?.3 : a>=60?.2 : 0;
+  const g=id=>document.getElementById(id);
+  const num=id=>+g(id).value||0;
+
+  const S={count:1,live:1,adj:0,own:0};
+  function seg(id,key){
+    const el=g(id);
+    el.addEventListener('click',e=>{
+      const b=e.target.closest('button'); if(!b) return;
+      [...el.children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+      S[key]=+b.dataset.v; render();
+    });
+  }
+  seg('segCount','count'); seg('segLive','live'); seg('segAdj','adj'); seg('segOwn','own');
+  ['pub','residPub','age','hold','liveY','share'].forEach(id=>g(id).addEventListener('input',render));
+  g('special').addEventListener('change',render);
+
+  // 세율표 선택
+  function rateTable(year,count){
+    return year===2028 ? RATES['2028'] : RATES[year+'_'+(count>=3?'high':'low')];
+  }
+  function fairRatio(year,count,adj){
+    if(year===2026) return .60;
+    if(year===2027) return .70;
+    return (count>=3 || (count>=2 && adj)) ? .80 : .70;
+  }
+  // 인별(1세대1주택자 아님) 기본공제
+  function personalDeduction(year,residShare){
+    if(year===2026) return 9*EOK;
+    return 4*EOK + 5*EOK*residShare;
+  }
+
+  // 단독 납세의무자 1인 기준 계산
+  function unit(year,pub,count,isOneHouse,residShare,useCredit){
+    let ded;
+    if(isOneHouse){
+      if(year===2026) ded=12*EOK;
+      else ded = S.live ? 14*EOK : 9*EOK;
+    } else {
+      ded = personalDeduction(year,residShare);
+    }
+    const fair=fairRatio(year,count,S.adj);
+    const baseAmt=Math.max(0,pub-ded)*fair;
+    const gross=prog(baseAmt,rateTable(year,count));
+    const credProp=Math.min(gross,propTax(baseAmt*.60));
+    let net=gross-credProp;
+    let rate=0,cap=Infinity,credAge=0;
+    if(isOneHouse && useCredit){
+      const rA=ageRate(num('age')), rH=band(num('hold'),.2,.4,.5), rL=band(num('liveY'),.2,.4,.5);
+      if(year===2026) rate=rA+rH;
+      else if(year===2027){ rate=rA+Math.max(rH/2,rL); cap=8e6; }
+      else { rate=rA+rL; cap=6e6; }
+      rate=Math.min(rate,.8);
+      credAge=Math.min(net*rate,cap);
+      net=Math.max(0,net-credAge);
+    }
+    return {ded,fair,baseAmt,gross,credProp,credAge,rate,net};
+  }
+
+  function scenario(year,ctx){
+    const {pub,count,isOne,residShare,joint,share}=ctx;
+    if(joint && isOne){
+      // A. 개별 납부 — 인별 공제, 세액공제 없음
+      const s=share/100;
+      const a1=unit(year,pub*s,1,false,residShare,false);
+      const a2=unit(year,pub*(1-s),1,false,residShare,false);
+      const A={ded:a1.ded+a2.ded,fair:a1.fair,baseAmt:a1.baseAmt+a2.baseAmt,
+                gross:a1.gross+a2.gross,credProp:a1.credProp+a2.credProp,
+                credAge:0,rate:0,net:a1.net+a2.net,mode:'개별 납부'};
+      // B. 1세대 1주택 특례
+      const B=unit(year,pub,1,true,residShare,true); B.mode='1주택 특례';
+      const pick = A.net<=B.net ? A : B;
+      return Object.assign({},pick,{alt:{A:A.net,B:B.net}});
+    }
+    const r=unit(year,pub,count,isOne,residShare,isOne);
+    r.mode=isOne?'1세대 1주택':'인별 과세';
+    return r;
+  }
+
+  const man=v=>Math.round(v/1e4);
+  const fmt=v=>man(v).toLocaleString('ko-KR');
+
+  function render(){
+    const pub=num('pub')*EOK;
+    const special=g('special').value;
+    const hasSpecial=special!=='none';
+    // 특례주택은 주택 수 산정 제외 → 1세대 1주택자 계산방식 유지
+    const count = hasSpecial ? 1 : S.count;
+    const isOne = count===1;
+    const joint = S.own===1;
+
+    // 거주주택 비중 (인별 공제 산식)
+    let residShare=0;
+    if(S.live){
+      residShare = isOne ? 1 : (pub>0 ? Math.min(num('residPub')*EOK,pub)/pub : 0);
+    }
+
+    // UI 토글
+    g('fResid').style.display = isOne?'none':'block';
+    g('fAdj').style.display = isOne?'none':'block';
+    g('fShare').style.display = joint?'block':'none';
+    g('fsCredit').disabled = !isOne;
+
+    g('ownNote').textContent = joint
+      ? (isOne ? '개별 납부와 1주택 특례를 매년 각각 계산해 낮은 쪽을 표시합니다.'
+               : '공동명의 유불리 판정은 1주택(또는 특례주택 보유 1주택)에만 적용됩니다.')
+      : '';
+    g('spNote').textContent = hasSpecial
+      ? (special==='temp'
+          ? '주택 수에서 제외되어 1세대 1주택 계산방식이 유지되고, 신규주택에 거주해도 거주로 인정됩니다. 공시가격은 합산됩니다.'
+          : '주택 수에서 제외되어 1세대 1주택 계산방식이 유지됩니다. 거주 판정은 기존 1주택 기준이며, 공시가격은 합산됩니다.')
+      : '';
+    g('creditNote').textContent = isOne
+      ? '연령 60·65·70세, 기간 5·10·15년 구간에서 단계적으로 올라갑니다.'
+      : '1세대 1주택자에게만 적용됩니다.';
+
+    const ctx={pub,count,isOne,residShare,joint,share:num('share')};
+    const r26=scenario(2026,ctx), r27=scenario(2027,ctx), r28=scenario(2028,ctx);
+
+    const cap27=Math.min(r27.net, r26.net>0?r26.net*2:Infinity);
+    const cap28=Math.min(r28.net, cap27>0?cap27*2:Infinity);
+    const hit27=r26.net>0 && r27.net>r26.net*2+1;
+    const hit28=cap27>0 && r28.net>cap27*2+1;
+    r26.final=r26.net; r27.final=cap27; r28.final=cap28;
+
+    const tot=r=>r.final*1.2;
+    const t26=tot(r26),t27=tot(r27),t28=tot(r28);
+    const max=Math.max(t26,t27,t28,1);
+
+    const put=(id,v)=>g(id).innerHTML = v>0
+      ? fmt(v)+'<small>만원</small>'
+      : '<small style="color:var(--ink-soft)">비과세</small>';
+    put('a26',t26); put('a27',t27); put('a28',t28);
+    g('b26').style.width=(t26/max*100)+'%';
+    g('b27').style.width=(t27/max*100)+'%';
+    g('b28').style.width=(t28/max*100)+'%';
+
+    function delta(id,v,base){
+      const el=g(id), d=man(v)-man(base);
+      if(man(base)===0&&man(v)===0){el.className='delta flat';el.textContent='변동 없음';return;}
+      if(d===0){el.className='delta flat';el.textContent='2026년과 동일';return;}
+      const pct=man(base)>0?' · '+(d/man(base)*100).toFixed(0)+'%':'';
+      el.className='delta '+(d>0?'up':'down');
+      el.textContent=(d>0?'+':'−')+Math.abs(d).toLocaleString('ko-KR')+'만원'+pct;
+    }
+    delta('d27',t27,t26); delta('d28',t28,t26);
+    g('c27').hidden=!hit27; g('c28').hidden=!hit28;
+
+    // 공동명의 유불리 박스
+    const box=g('jointBox');
+    if(joint && isOne && r28.alt){
+      box.hidden=false;
+      const A=r28.alt.A*1.2, B=r28.alt.B*1.2;
+      g('vA').textContent = A>0?fmt(A)+' 만원':'비과세';
+      g('vB').textContent = B>0?fmt(B)+' 만원':'비과세';
+      const aWin=A<=B;
+      g('cpA').className=aWin?'win':''; g('cpB').className=aWin?'':'win';
+      g('winA').hidden=!aWin; g('winB').hidden=aWin;
+      const gap=Math.abs(man(A)-man(B));
+      g('jointMsg').innerHTML = (A===0&&B===0)
+        ? '두 방식 모두 과세 대상이 아닙니다.'
+        : (S.live
+            ? '거주 중이므로 개별 납부의 인별 공제가 <b>합계 18억</b>으로 특례(14억)보다 큽니다. 다만 개별 납부에는 고령자·장기거주 세액공제가 붙지 않아, 공제율이 높아질수록 특례 쪽이 따라붙습니다. 현재 차이 <b>'+gap.toLocaleString('ko-KR')+'만원</b>.'
+            : '비거주라 개별 납부의 인별 공제가 <b>각 4억, 합계 8억</b>까지 떨어집니다. 특례 신청 시 9억이 적용돼 <b>현행과 유불리가 뒤집히는</b> 구간입니다. 현재 차이 <b>'+gap.toLocaleString('ko-KR')+'만원</b>.');
+    } else box.hidden=true;
+
+    const rows=[
+      ['적용 방식', r=>r.mode, 'txt'],
+      ['공시가격 합계', ()=>pub, ''],
+      ['기본공제', r=>-r.ded, 'sub'],
+      ['공정시장가액비율', r=>r.fair, 'pct'],
+      ['과세표준', r=>r.baseAmt, ''],
+      ['산출세액', r=>r.gross, ''],
+      ['재산세 공제', r=>-r.credProp, 'sub'],
+      ['세액공제', r=>-r.credAge, 'sub'],
+      ['세부담 상한 조정', r=>r.final-r.net, 'sub'],
+      ['농어촌특별세 (20%)', r=>r.final*.2, '']
+    ];
+    let html='';
+    rows.forEach(([label,fn,kind])=>{
+      html+='<tr'+(kind==='sub'?' class="sub"':'')+'><th>'+label+'</th>';
+      [r26,r27,r28].forEach(r=>{
+        const v=fn(r);
+        if(kind==='txt') html+='<td style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:12px">'+v+'</td>';
+        else if(kind==='pct') html+='<td>'+(v*100).toFixed(0)+'%</td>';
+        else if(Math.abs(v)<5000) html+='<td style="color:var(--ink-soft)">—</td>';
+        else html+='<td'+(v<0?' class="neg"':'')+'>'+(v<0?'−':'')+fmt(Math.abs(v))+'</td>';
+      });
+      html+='</tr>';
+    });
+    html+='<tr class="total"><th>납부세액 합계</th>'+[t26,t27,t28].map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>';
+    g('tb').innerHTML=html;
+  }
+  render();
+})();
+</script>
+</body>
+</html>
